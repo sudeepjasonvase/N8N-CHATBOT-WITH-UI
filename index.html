@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimal Chat Widget</title>
+  <style>
+    body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #fafafa; color: #333; font-weight: 400; }
+    nav { background: #fff; border-bottom: 1px solid #eee; padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1002; }
+    nav .logo { font-weight: 700; font-size: 20px; letter-spacing: -0.5px; }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul li a { text-decoration: none; color: #333; font-size: 15px; font-weight: 300; transition: color 0.2s ease; }
+    nav ul li a:hover { color: #000; font-weight: 400; }
+    .hero { display: flex; justify-content: center; align-items: center; text-align: center; height: 80vh; padding: 0 20px; flex-direction: column; }
+    .hero h1 { font-size: 40px; font-weight: 100; margin-bottom: 12px; letter-spacing: -0.5px; }
+    .hero strong { font-weight: 700; }
+    .hero p { font-size: 17px; color: #555; max-width: 600px; margin: 0 auto; font-weight: 300; line-height: 1.6; }
+    #chat-widget-container { position: fixed; bottom: 20px; right: 20px; width: 320px; height: 450px; background: white; box-shadow: 0 4px 8px rgba(0,0,0,0.08); display: none; flex-direction: column; z-index: 1000; overflow: hidden; font-size: 14px; }
+    #chat-widget-header { background: #333; color: white; padding: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 400; }
+    #chat-widget-body { flex: 1; padding: 14px; overflow-y: auto; }
+    #chat-widget-body p { margin-bottom: 12px; padding: 10px; border-radius: 6px; font-size: 13px; line-height: 1.5; font-weight: 300; }
+    #chat-widget-footer { padding: 10px; border-top: 1px solid #eee; display: flex; gap: 8px; }
+    #chat-widget-input { flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-weight: 300; }
+    #chat-widget-send { background: #333; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    #chat-widget-button { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 20px; z-index: 1001; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="logo">Genesis Creative Studios</div>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Services</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </nav>
+
+  <section class="hero">
+    <h1><strong>Design</strong> with clarity.</h1>
+    <p>A minimal experience built with <strong>Helvetica Neue</strong>, balancing thin elegance, regular readability, and bold emphasis.</p>
+  </section>
+
+  <button id="chat-widget-button">💬</button>
+
+  <div id="chat-widget-container">
+    <div id="chat-widget-header">
+      <span>Chat</span>
+      <button onclick="closeChatWidget()" style="background:none;border:none;color:white;cursor:pointer;font-weight:400;">✖</button>
+    </div>
+    <div id="chat-widget-body">
+      <p><strong>Hi, how can we help?</strong></p>
+    </div>
+    <div id="chat-widget-footer">
+      <input type="text" id="chat-widget-input" placeholder="Type your message...">
+      <button id="chat-widget-send">Send</button>
+    </div>
+  </div>
+
+  <script>
+    window.ChatWidgetConfig = {
+      webhook: {
+        url: 'https://sudeepjason1.app.n8n.cloud/webhook-test/304d87f6-ac72-4797-991d-45ed34615454',
+        route: 'general'
+      }
+    };
+
+    function getChatId() {
+      let chatId = sessionStorage.getItem("chatId");
+      if (!chatId) {
+        chatId = "chat_" + Math.random().toString(36).substr(2, 9);
+        sessionStorage.setItem("chatId", chatId);
+      }
+      return chatId;
+    }
+
+    document.getElementById("chat-widget-button").addEventListener("click", () => {
+      document.getElementById("chat-widget-container").style.display = "flex";
+      document.getElementById("chat-widget-button").style.display = "none";
+    });
+
+    function closeChatWidget() {
+      document.getElementById("chat-widget-container").style.display = "none";
+      document.getElementById("chat-widget-button").style.display = "flex";
+    }
+
+    document.getElementById("chat-widget-send").addEventListener("click", () => {
+      let message = document.getElementById("chat-widget-input").value;
+      if (message.trim() === "") return;
+
+      let chatBody = document.getElementById("chat-widget-body");
+      let newMessage = document.createElement("p");
+      newMessage.textContent = message;
+      newMessage.style.background = "#f5f5f5";
+      newMessage.style.color = "#333";
+      newMessage.style.fontWeight = "300";
+      newMessage.style.textAlign = "right";
+      chatBody.appendChild(newMessage);
+
+      let chatId = getChatId();
+
+      fetch(window.ChatWidgetConfig.webhook.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chatId: chatId, message: message, route: window.ChatWidgetConfig.webhook.route })
+      })
+      .then(res => res.json())
+      .then(data => {
+        let botMessage = document.createElement("p");
+        botMessage.innerHTML = data.reply || "Sorry, I couldn’t understand that.";
+        botMessage.style.background = "#333";
+        botMessage.style.color = "#fff";
+        botMessage.style.fontWeight = "300";
+        botMessage.style.textAlign = "left";
+        chatBody.appendChild(botMessage);
+      })
+      .catch(err => {
+        console.error("Error:", err);
+        let errorMessage = document.createElement("p");
+        errorMessage.textContent = "⚠️ Couldn’t connect to server.";
+        errorMessage.style.background = "#ffdddd";
+        errorMessage.style.color = "#900";
+        errorMessage.style.fontWeight = "400";
+        chatBody.appendChild(errorMessage);
+      });
+
+      document.getElementById("chat-widget-input").value = "";
+    });
+  </script>
+</body>
+</html>
